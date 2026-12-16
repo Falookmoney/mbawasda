@@ -917,6 +917,68 @@ function icon(name, size){
   return `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||ICONS.star}</svg>`;
 }
 
+// Photos bundled with the site.  encodeURIComponent keeps the WhatsApp filenames
+// safe to use as URLs even though they contain spaces and punctuation.
+const LOCAL_GALLERY_FILES = [
+  'WhatsApp Image 2026-12-15 at 10.40.33 AM.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.34 AM30.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.41 AM.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.41 AM1.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.41 AM2.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.41 AM3.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.41 AM4.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.42 AM5.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.42 AM6.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.43 AM7.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.43 AM8.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM0.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM9.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM10.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM11.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM12.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM13.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM14.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM15.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM16.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM17.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM18.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM19.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM20.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM21.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM22.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM24.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM25.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM26.jpeg',
+  'WhatsApp Image 2026-12-15 at 10.40.44 AM27.jpeg'
+];
+const LOCAL_GALLERY_CATEGORIES = [
+  'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities',
+  'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities', 'Pathfinder Activities',
+  'Adventurer Activities', 'Adventurer Activities', 'Adventurer Activities', 'Adventurer Activities', 'Adventurer Activities',
+  'Master Guide Activities', 'Master Guide Activities', 'Master Guide Activities', 'Master Guide Activities', 'Master Guide Activities',
+  'Youth Ministry', 'Youth Ministry', 'Youth Ministry', 'Youth Ministry', 'Youth Ministry', 'Youth Ministry',
+  'Investiture Ceremony', 'Investiture Ceremony', 'Investiture Ceremony', 'Investiture Ceremony'
+];
+const LOCAL_GALLERY_TITLES = {
+  'Pathfinder Activities': 'Pathfinder in Action',
+  'Adventurer Activities': 'Adventurer Moments',
+  'Master Guide Activities': 'Master Guide Fellowship',
+  'Youth Ministry': 'Youth Ministry in Motion',
+  'Investiture Ceremony': 'Investiture Memories'
+};
+const LOCAL_GALLERY = LOCAL_GALLERY_FILES.map((file, i) => {
+  const category = LOCAL_GALLERY_CATEGORIES[i];
+  const portrait = ['AM.jpeg', 'AM1.jpeg', 'AM10.jpeg', 'AM21.jpeg', 'AM24.jpeg', 'AM25.jpeg'].some(part => file.endsWith(part));
+  return {
+    id: 'local-gallery-' + (i + 1),
+    title: LOCAL_GALLERY_TITLES[category] + ' ' + String(i + 1).padStart(2, '0'),
+    category,
+    img: 'galley/' + encodeURIComponent(file),
+    hue: [215, 38, 270, 200, 46][i % 5],
+    height: portrait ? 360 : (i % 4 === 0 ? 300 : 260)
+  };
+});
+
 const DEFAULTS = {
   event: { title: "Investiture Ceremony 2026", slogan: "A Journey of Faith, Leadership and Commitment.", date: "2026-12-19T09:00", venue: "M'Bawa SDA Church", description: "The Investiture Ceremony recognises the dedication..." },
   settings: { facebook: "https://www.facebook.com/profile.php?id=61577580745589", instagram: "https://instagram.com/", whatsapp: "265993226010", email: "youth@mbawasda.org", phone: "+265 993 226 010", password: "mbawa2026" },
@@ -927,12 +989,7 @@ const DEFAULTS = {
     { id:'p3', title:'Pathfinder Drill & Marching', desc:'Precision, discipline and unity displayed by our marching units.', icon:'compass' },
     { id:'p4', title:'Investiture & Recognition', desc:'Candidates are formally invested and recognised for their achievements.', icon:'award' }
   ],
-  gallery: [
-    { id:'g1', title:'Camping Under the Stars', category:'Pathfinder Activities', hue:215, height:300 },
-    { id:'g2', title:'Little Lambs & Adventurers Day', category:'Adventurer Activities', hue:38, height:220 },
-    { id:'g3', title:'Master Guide Investiture', category:'Master Guide Activities', hue:270, height:280 },
-    { id:'g4', title:'District Youth Rally', category:'Youth Ministry', hue:200, height:230 }
-  ]
+  gallery: LOCAL_GALLERY
 };
 
 let DB = clone(DEFAULTS);
