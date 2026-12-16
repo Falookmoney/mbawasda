@@ -1,0 +1,28 @@
+// Configure this to your Laravel API address.
+const API = 'http://127.0.0.1:8000/api';
+let token = localStorage.getItem('mbawa_admin_token') || '';
+let activeTab = 'overview';
+const $ = s => document.querySelector(s);
+async function request(path, options={}) {
+  const headers={'Accept':'application/json','Content-Type':'application/json',...(options.headers||{})};
+  if(token) headers.Authorization='Bearer '+token;
+  const res=await fetch(API+path,{...options,headers});
+  const data=await res.json().catch(()=>({message:'Unexpected server response'}));
+  if(!res.ok) throw new Error(data.message||'Request failed');
+  return data;
+}
+function showLogin(){ $('#login').hidden=false; $('#dashboard').hidden=true; }
+function showDashboard(){ $('#login').hidden=true; $('#dashboard').hidden=false; loadTab(activeTab); }
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);try{const d=await request('/login',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});token=d.token;localStorage.setItem('mbawa_admin_token',token);showDashboard()}catch(err){$('#loginMsg').textContent=err.message}});
+$('#logout').onclick=async()=>{try{await request('/logout',{method:'POST'})}catch(e){}token='';localStorage.removeItem('mbawa_admin_token');showLogin()};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;activeTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));loadTab(activeTab)};
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadTab(tab){const c=$('#content');c.innerHTML='<p>Loading…</p>';try{
+ if(tab==='overview'){const d=await request('/admin/analytics');c.innerHTML=`<h2>Event overview</h2><div class="grid"><div class="stat"><b>${d.registrations}</b>Registrations</div><div class="stat"><b>${d.pending}</b>Pending</div><div class="stat"><b>${d.confirmed}</b>Confirmed</div><div class="stat"><b>${d.announcements}</b>Announcements</div></div><h3>Registration report</h3><p class="muted">Registration totals are calculated from the live MySQL database.</p><button id="csv">Export registrations CSV</button>`;$('#csv').onclick=async()=>{const rows=await request('/admin/registrations');const keys=['name','email','phone','church','status','created_at'];const csv=[keys.join(','),...rows.data.map(r=>keys.map(k=>'"'+String(r[k]??'').replaceAll('"','""')+'"').join(','))].join('\\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mbawa-registrations.csv';a.click();URL.revokeObjectURL(a.href)};return}
+ if(tab==='event'){const d=await request('/event');const v=d.data;c.innerHTML=`<h2>Event details & countdown</h2><form id="eventForm"><label>Event title<input name="title" required value="${esc(v.title)}"></label><label>Tagline<input name="tagline" value="${esc(v.tagline||'')}"></label><div class="grid"><label>Venue<input name="venue" value="${esc(v.venue||'')}"></label><label>Event date & time<input name="event_at" type="datetime-local" value="${v.event_at?new Date(v.event_at).toISOString().slice(0,16):''}"></label></div><label>Description<textarea name="description">${esc(v.description||'')}</textarea></label><button>Save event settings</button><p class="msg" id="msg"></p></form>`;$('#eventForm').onsubmit=saveForm('/admin/event','PUT');return}
+ const map={announcements:['/announcements','Announcement','title','body'],programme:['/programme','Programme item','title','description'],gallery:['/gallery','Gallery item','title','image_url']};
+ if(['announcements','programme','gallery'].includes(tab)){const [path,label,field,extra]=map[tab];const d=await request(path);c.innerHTML=`<h2>Manage ${tab}</h2><form id="addForm"><label>${label}<input name="${field}" required></label><label>${extra}<input name="${extra}" ${tab==='gallery'?'type="url"':''}></label>${tab==='programme'?'<label>Starts at<input name="starts_at" type="datetime-local"></label><label>Sort order<input name="sort_order" type="number" value="0"></label>':''}<button>Add item</button></form><div id="items">${d.data.map(x=>`<div class="item"><span><b>${esc(x[field])}</b><br><small>${esc(x[extra]||'')}</small></span><button data-delete="${x.id}" class="secondary">Delete</button></div>`).join('')||'<p>No items yet.</p>'}</div>`;$('#addForm').onsubmit=async e=>{e.preventDefault();try{await request('/admin'+path,{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});loadTab(tab)}catch(err){alert(err.message)}};$('#items').onclick=async e=>{const id=e.target.dataset.delete;if(id&&confirm('Delete this item?')){await request('/admin'+path+'/'+id,{method:'DELETE'});loadTab(tab)}};return}
+ if(tab==='registrations'){const d=await request('/admin/registrations');c.innerHTML=`<h2>Registrations (${d.data.length})</h2><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Church</th><th>Status</th></tr></thead><tbody>${d.data.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.email)}</td><td>${esc(r.phone)}</td><td>${esc(r.church)}</td><td>${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>`;return}
+ }catch(err){c.innerHTML=`<p class="msg">${esc(err.message)}</p>`}}
+function saveForm(path,method){return async e=>{e.preventDefault();try{await request(path,{method,body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});$('#msg').textContent='Saved successfully.'}catch(err){$('#msg').textContent=err.message}}}
+if(token){request('/admin/analytics').then(showDashboard).catch(()=>{token='';localStorage.removeItem('mbawa_admin_token');showLogin()})}else showLogin();
